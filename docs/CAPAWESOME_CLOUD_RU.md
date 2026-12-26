@@ -1,60 +1,61 @@
 # Сборка Kubik Party 3D через Capawesome Cloud (Windows)
 
-## Важно: состояние проекта
+## Важно: архитектура проекта
 
-Этот репозиторий подготовлен как Capacitor WebView-клиент. Исходный проект из архива — Node.js + Electron, а игровой сервер `server.js` не может работать внутри iOS WebView. Мобильное приложение подключается к отдельному публичному серверу по WebSocket. До публикации нужно развернуть сервер с HTTPS/WSS, проверить авторизацию и сетевую безопасность.
+Репозиторий содержит Capacitor WebView-клиент. Исходное приложение Node.js + Electron, а игровой сервер `server.js` не может работать внутри iOS WebView. Мобильное приложение подключается к отдельному публичному серверу по WebSocket. До публичного запуска необходимо развернуть сервер с HTTPS/WSS и провести аудит безопасности: текущий сервер не имеет полноценной пользовательской авторизации.
 
-## 1. Настройка адреса сервера
+## 1. Адрес игрового сервера
 
-Откройте `public/mobile-config.js` и укажите публичный адрес, например:
+Файл `public/mobile-config.js` содержит адрес отдельного сервера:
 
 ```js
-window.KUBIK_MOBILE_CONFIG = { serverUrl: 'wss://play.example.com' };
+window.KUBIK_MOBILE_CONFIG = { serverUrl: 'wss://ВАШ-ДОМЕН' };
 ```
 
-Не используйте `ws://` для production. Не помещайте секреты, пароли или админские токены в этот файл: он доступен всем пользователям приложения.
+Не используйте `ws://` в production. Не помещайте в этот файл пароли, токены или другие секреты: он доступен всем пользователям приложения. Пока у вас нет домена и работающего WSS-сервера, оставьте значение пустым и не запускайте публичную сборку для игроков.
 
-## 2. Создание Git-репозитория
+## 2. Подготовка на Windows
 
-1. Создайте приватный репозиторий GitHub.
-2. Загрузите содержимое папки `kubik_party` в корень репозитория.
-3. Не добавляйте `.env`, сертификаты `.p12`, provisioning profiles или секреты.
-
-## 3. Локальная подготовка на Windows
-
-Установите Node.js LTS и Git. В PowerShell из корня проекта:
+Установите Node.js LTS и Git. Откройте PowerShell в корне репозитория и выполните:
 
 ```powershell
+git pull origin main
 npm install
 npm run web:check
 npx cap add ios
 npx cap sync ios
 ```
 
-`cap add ios` создаёт нативную папку iOS; для этого шага локальный Xcode не нужен, но сборка/подпись выполняется в облаке.
+Платформа `@capacitor/ios` уже добавлена в `package.json`. Команда `npx cap add ios` создаёт нативный проект. Папку `ios/` нужно сохранить в Git: она намеренно не исключена из `.gitignore`. После успешного создания проекта:
 
-## 4. Capawesome Cloud
+```powershell
+git add package.json package-lock.json ios
+git commit -m "Add Capacitor iOS project"
+git push origin main
+```
 
-1. Создайте аккаунт в https://console.capawesome.io/.
-2. Создайте приложение и подключите GitHub-репозиторий.
-3. Выберите платформу iOS.
-4. Для первой проверки запустите Simulator build. Он не устанавливается на физический iPhone.
-5. Для установки на iPhone и TestFlight настройте Apple signing credentials и App Store Connect API key в защищённом хранилище Capawesome.
-6. Запустите signed Development/Ad Hoc build для тестирования, затем Release build для App Store.
+Если `ios/` уже существует, не запускайте `cap add ios` повторно; выполните `npx cap sync ios`.
+
+## 3. Capawesome Cloud
+
+1. Войдите в https://console.capawesome.io/.
+2. Создайте приложение и подключите GitHub-репозиторий `iljuha9088/kubik-party-3d-org`.
+3. Выберите ветку `main` и платформу iOS.
+4. После того как папка `ios/` появится в GitHub, запустите первую сборку типа Simulator. Она предназначена только для iOS Simulator и не устанавливается на обычный iPhone.
+5. Для установки на iPhone и TestFlight настройте Apple signing credentials в защищённом хранилище Capawesome.
+6. Для публикации подготовьте Release build и App Store Connect.
 
 Официальные инструкции:
 - https://capawesome.io/docs/cloud/native-builds/setup/
 - https://capawesome.io/docs/cloud/native-builds/certificates/ios/
 - https://capawesome.io/docs/cloud/app-store-publishing/setup/
 
-## 5. Apple
+## 4. Что ещё не готово для публичного запуска
 
-Для распространения через App Store нужна активная Apple Developer Program, App Store Connect app record, bundle ID, подпись, заполненные privacy details, возрастной рейтинг, скриншоты и прохождение App Review. Цена приложения задаётся в App Store Connect.
+- Публичный игровой сервер, домен и TLS/WSS ещё не настроены.
+- До открытия сервера в интернет нужен аудит безопасности и полноценная авторизация игроков.
+- Не проверены на реальном iPhone жесты, производительность, safe areas и WebGL.
+- Bundle ID `com.kubikparty3d.game` — предложенный идентификатор; проверьте его доступность и зарегистрируйте в Apple Developer.
+- Simulator build не является IPA для реального устройства и не готов к публикации.
 
-## Ограничения, которые нельзя считать решёнными этим пакетом
-
-- Публичный сервер не развёрнут; домен и TLS/WSS не настроены.
-- Текущий сервер требует отдельного аудита безопасности перед открытием в интернет.
-- Не проверены на реальном iPhone жесты, производительность, safe areas и поведение WebGL.
-- Bundle ID `com.kubikparty3d.game` — предложенный идентификатор; проверьте его доступность и владение перед регистрацией.
-- Simulator build не является IPA для реального устройства и не готов к App Store.
+Для App Store нужна активная Apple Developer Program, запись приложения в App Store Connect, подпись, privacy details, возрастной рейтинг, скриншоты и прохождение App Review.
